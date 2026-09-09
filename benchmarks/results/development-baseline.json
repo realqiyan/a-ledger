@@ -1,0 +1,669 @@
+{
+  "database": ":memory:",
+  "dataset": "90-percent-capital-10-percent-lots",
+  "format": 1,
+  "platform": "Linux-6.17.2-1-pve-x86_64-with-glibc2.36",
+  "python": "3.13.13",
+  "scenarios": [
+    {
+      "corrected_roots": 0,
+      "correction_execute_ms": 0,
+      "correction_fraction": 0.0,
+      "ordinary_query_replays": 0,
+      "queries": {
+        "account_balances": {
+          "data_selects": 2,
+          "p50_ms": 0.99,
+          "p95_ms": 1.12,
+          "samples": 10,
+          "sqlite_statements": 3
+        },
+        "candidate_roots_0": {
+          "data_selects": 2,
+          "p50_ms": 1.287,
+          "p95_ms": 1.598,
+          "samples": 10,
+          "sqlite_statements": 3
+        },
+        "candidate_roots_1": {
+          "data_selects": 4,
+          "p50_ms": 2.318,
+          "p95_ms": 4.509,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "candidate_roots_10000": {
+          "data_selects": 4,
+          "p50_ms": 11.31,
+          "p95_ms": 11.595,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "candidate_roots_500": {
+          "data_selects": 4,
+          "p50_ms": 3.701,
+          "p95_ms": 4.572,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "consumptions_page": {
+          "data_selects": 3,
+          "p50_ms": 2.362,
+          "p95_ms": 5.199,
+          "samples": 10,
+          "sqlite_statements": 4
+        },
+        "journal_page_100": {
+          "data_selects": 4,
+          "p50_ms": 4.813,
+          "p95_ms": 5.211,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "journal_page_20": {
+          "data_selects": 4,
+          "p50_ms": 2.849,
+          "p95_ms": 3.775,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "positions": {
+          "data_selects": 2,
+          "p50_ms": 0.488,
+          "p95_ms": 0.586,
+          "samples": 10,
+          "sqlite_statements": 3
+        }
+      },
+      "roots": 1000,
+      "seed_write_ms": 200.615
+    },
+    {
+      "corrected_roots": 100,
+      "correction_execute_ms": 72.006,
+      "correction_fraction": 0.1,
+      "ordinary_query_replays": 0,
+      "queries": {
+        "account_balances": {
+          "data_selects": 2,
+          "p50_ms": 1.133,
+          "p95_ms": 1.24,
+          "samples": 10,
+          "sqlite_statements": 3
+        },
+        "candidate_roots_0": {
+          "data_selects": 2,
+          "p50_ms": 1.285,
+          "p95_ms": 1.581,
+          "samples": 10,
+          "sqlite_statements": 3
+        },
+        "candidate_roots_1": {
+          "data_selects": 4,
+          "p50_ms": 2.541,
+          "p95_ms": 4.594,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "candidate_roots_10000": {
+          "data_selects": 4,
+          "p50_ms": 11.698,
+          "p95_ms": 12.59,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "candidate_roots_500": {
+          "data_selects": 4,
+          "p50_ms": 3.974,
+          "p95_ms": 4.378,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "consumptions_page": {
+          "data_selects": 3,
+          "p50_ms": 2.388,
+          "p95_ms": 4.413,
+          "samples": 10,
+          "sqlite_statements": 4
+        },
+        "journal_page_100": {
+          "data_selects": 4,
+          "p50_ms": 5.229,
+          "p95_ms": 5.666,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "journal_page_20": {
+          "data_selects": 4,
+          "p50_ms": 3.015,
+          "p95_ms": 3.306,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "positions": {
+          "data_selects": 2,
+          "p50_ms": 0.488,
+          "p95_ms": 0.574,
+          "samples": 10,
+          "sqlite_statements": 3
+        }
+      },
+      "roots": 1000,
+      "seed_write_ms": 219.842
+    },
+    {
+      "corrected_roots": 500,
+      "correction_execute_ms": 198.425,
+      "correction_fraction": 0.5,
+      "ordinary_query_replays": 0,
+      "queries": {
+        "account_balances": {
+          "data_selects": 2,
+          "p50_ms": 1.666,
+          "p95_ms": 1.753,
+          "samples": 10,
+          "sqlite_statements": 3
+        },
+        "candidate_roots_0": {
+          "data_selects": 2,
+          "p50_ms": 1.488,
+          "p95_ms": 1.851,
+          "samples": 10,
+          "sqlite_statements": 3
+        },
+        "candidate_roots_1": {
+          "data_selects": 4,
+          "p50_ms": 2.979,
+          "p95_ms": 3.445,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "candidate_roots_10000": {
+          "data_selects": 4,
+          "p50_ms": 12.62,
+          "p95_ms": 37.687,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "candidate_roots_500": {
+          "data_selects": 4,
+          "p50_ms": 4.33,
+          "p95_ms": 5.017,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "consumptions_page": {
+          "data_selects": 3,
+          "p50_ms": 2.499,
+          "p95_ms": 3.453,
+          "samples": 10,
+          "sqlite_statements": 4
+        },
+        "journal_page_100": {
+          "data_selects": 4,
+          "p50_ms": 5.681,
+          "p95_ms": 6.47,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "journal_page_20": {
+          "data_selects": 4,
+          "p50_ms": 3.527,
+          "p95_ms": 3.813,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "positions": {
+          "data_selects": 2,
+          "p50_ms": 0.496,
+          "p95_ms": 0.564,
+          "samples": 10,
+          "sqlite_statements": 3
+        }
+      },
+      "roots": 1000,
+      "seed_write_ms": 198.138
+    },
+    {
+      "corrected_roots": 0,
+      "correction_execute_ms": 0,
+      "correction_fraction": 0.0,
+      "ordinary_query_replays": 0,
+      "queries": {
+        "account_balances": {
+          "data_selects": 2,
+          "p50_ms": 9.222,
+          "p95_ms": 10.045,
+          "samples": 10,
+          "sqlite_statements": 3
+        },
+        "candidate_roots_0": {
+          "data_selects": 2,
+          "p50_ms": 3.084,
+          "p95_ms": 3.559,
+          "samples": 10,
+          "sqlite_statements": 3
+        },
+        "candidate_roots_1": {
+          "data_selects": 4,
+          "p50_ms": 7.252,
+          "p95_ms": 55.163,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "candidate_roots_10000": {
+          "data_selects": 4,
+          "p50_ms": 22.97,
+          "p95_ms": 25.145,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "candidate_roots_500": {
+          "data_selects": 4,
+          "p50_ms": 10.242,
+          "p95_ms": 10.844,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "consumptions_page": {
+          "data_selects": 3,
+          "p50_ms": 4.64,
+          "p95_ms": 6.06,
+          "samples": 10,
+          "sqlite_statements": 4
+        },
+        "journal_page_100": {
+          "data_selects": 4,
+          "p50_ms": 12.772,
+          "p95_ms": 15.31,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "journal_page_20": {
+          "data_selects": 4,
+          "p50_ms": 9.44,
+          "p95_ms": 10.916,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "positions": {
+          "data_selects": 2,
+          "p50_ms": 1.903,
+          "p95_ms": 2.191,
+          "samples": 10,
+          "sqlite_statements": 3
+        }
+      },
+      "roots": 10000,
+      "seed_write_ms": 2592.398
+    },
+    {
+      "corrected_roots": 1000,
+      "correction_execute_ms": 991.241,
+      "correction_fraction": 0.1,
+      "ordinary_query_replays": 0,
+      "queries": {
+        "account_balances": {
+          "data_selects": 2,
+          "p50_ms": 12.095,
+          "p95_ms": 14.074,
+          "samples": 10,
+          "sqlite_statements": 3
+        },
+        "candidate_roots_0": {
+          "data_selects": 2,
+          "p50_ms": 3.967,
+          "p95_ms": 4.388,
+          "samples": 10,
+          "sqlite_statements": 3
+        },
+        "candidate_roots_1": {
+          "data_selects": 4,
+          "p50_ms": 8.789,
+          "p95_ms": 9.769,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "candidate_roots_10000": {
+          "data_selects": 4,
+          "p50_ms": 26.532,
+          "p95_ms": 27.822,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "candidate_roots_500": {
+          "data_selects": 4,
+          "p50_ms": 12.288,
+          "p95_ms": 12.669,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "consumptions_page": {
+          "data_selects": 3,
+          "p50_ms": 4.609,
+          "p95_ms": 5.638,
+          "samples": 10,
+          "sqlite_statements": 4
+        },
+        "journal_page_100": {
+          "data_selects": 4,
+          "p50_ms": 15.638,
+          "p95_ms": 18.258,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "journal_page_20": {
+          "data_selects": 4,
+          "p50_ms": 13.434,
+          "p95_ms": 13.744,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "positions": {
+          "data_selects": 2,
+          "p50_ms": 1.819,
+          "p95_ms": 2.42,
+          "samples": 10,
+          "sqlite_statements": 3
+        }
+      },
+      "roots": 10000,
+      "seed_write_ms": 2565.956
+    },
+    {
+      "corrected_roots": 5000,
+      "correction_execute_ms": 3310.814,
+      "correction_fraction": 0.5,
+      "ordinary_query_replays": 0,
+      "queries": {
+        "account_balances": {
+          "data_selects": 2,
+          "p50_ms": 22.366,
+          "p95_ms": 23.029,
+          "samples": 10,
+          "sqlite_statements": 3
+        },
+        "candidate_roots_0": {
+          "data_selects": 2,
+          "p50_ms": 5.68,
+          "p95_ms": 6.391,
+          "samples": 10,
+          "sqlite_statements": 3
+        },
+        "candidate_roots_1": {
+          "data_selects": 4,
+          "p50_ms": 12.642,
+          "p95_ms": 13.546,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "candidate_roots_10000": {
+          "data_selects": 4,
+          "p50_ms": 33.466,
+          "p95_ms": 34.3,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "candidate_roots_500": {
+          "data_selects": 4,
+          "p50_ms": 18.208,
+          "p95_ms": 18.42,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "consumptions_page": {
+          "data_selects": 3,
+          "p50_ms": 4.737,
+          "p95_ms": 7.694,
+          "samples": 10,
+          "sqlite_statements": 4
+        },
+        "journal_page_100": {
+          "data_selects": 4,
+          "p50_ms": 23.768,
+          "p95_ms": 27.163,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "journal_page_20": {
+          "data_selects": 4,
+          "p50_ms": 19.52,
+          "p95_ms": 19.959,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "positions": {
+          "data_selects": 2,
+          "p50_ms": 1.836,
+          "p95_ms": 1.957,
+          "samples": 10,
+          "sqlite_statements": 3
+        }
+      },
+      "roots": 10000,
+      "seed_write_ms": 2615.834
+    },
+    {
+      "corrected_roots": 0,
+      "correction_execute_ms": 0,
+      "correction_fraction": 0.0,
+      "ordinary_query_replays": 0,
+      "queries": {
+        "account_balances": {
+          "data_selects": 2,
+          "p50_ms": 161.755,
+          "p95_ms": 170.777,
+          "samples": 10,
+          "sqlite_statements": 3
+        },
+        "candidate_roots_0": {
+          "data_selects": 2,
+          "p50_ms": 25.471,
+          "p95_ms": 28.996,
+          "samples": 10,
+          "sqlite_statements": 3
+        },
+        "candidate_roots_1": {
+          "data_selects": 4,
+          "p50_ms": 58.683,
+          "p95_ms": 62.236,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "candidate_roots_10000": {
+          "data_selects": 4,
+          "p50_ms": 103.779,
+          "p95_ms": 109.315,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "candidate_roots_500": {
+          "data_selects": 4,
+          "p50_ms": 79.315,
+          "p95_ms": 79.806,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "consumptions_page": {
+          "data_selects": 3,
+          "p50_ms": 40.29,
+          "p95_ms": 44.309,
+          "samples": 10,
+          "sqlite_statements": 4
+        },
+        "journal_page_100": {
+          "data_selects": 4,
+          "p50_ms": 113.157,
+          "p95_ms": 119.549,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "journal_page_20": {
+          "data_selects": 4,
+          "p50_ms": 101.277,
+          "p95_ms": 106.63,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "positions": {
+          "data_selects": 2,
+          "p50_ms": 19.775,
+          "p95_ms": 20.581,
+          "samples": 10,
+          "sqlite_statements": 3
+        }
+      },
+      "roots": 100000,
+      "seed_write_ms": 111018.683
+    },
+    {
+      "corrected_roots": 10000,
+      "correction_execute_ms": 31843.545,
+      "correction_fraction": 0.1,
+      "ordinary_query_replays": 0,
+      "queries": {
+        "account_balances": {
+          "data_selects": 2,
+          "p50_ms": 206.622,
+          "p95_ms": 214.375,
+          "samples": 10,
+          "sqlite_statements": 3
+        },
+        "candidate_roots_0": {
+          "data_selects": 2,
+          "p50_ms": 30.067,
+          "p95_ms": 31.765,
+          "samples": 10,
+          "sqlite_statements": 3
+        },
+        "candidate_roots_1": {
+          "data_selects": 4,
+          "p50_ms": 69.696,
+          "p95_ms": 72.407,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "candidate_roots_10000": {
+          "data_selects": 4,
+          "p50_ms": 125.531,
+          "p95_ms": 130.374,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "candidate_roots_500": {
+          "data_selects": 4,
+          "p50_ms": 92.474,
+          "p95_ms": 94.278,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "consumptions_page": {
+          "data_selects": 3,
+          "p50_ms": 41.815,
+          "p95_ms": 45.89,
+          "samples": 10,
+          "sqlite_statements": 4
+        },
+        "journal_page_100": {
+          "data_selects": 4,
+          "p50_ms": 149.296,
+          "p95_ms": 160.302,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "journal_page_20": {
+          "data_selects": 4,
+          "p50_ms": 135.127,
+          "p95_ms": 140.497,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "positions": {
+          "data_selects": 2,
+          "p50_ms": 20.356,
+          "p95_ms": 20.591,
+          "samples": 10,
+          "sqlite_statements": 3
+        }
+      },
+      "roots": 100000,
+      "seed_write_ms": 109838.215
+    },
+    {
+      "corrected_roots": 50000,
+      "correction_execute_ms": 170004.229,
+      "correction_fraction": 0.5,
+      "ordinary_query_replays": 0,
+      "queries": {
+        "account_balances": {
+          "data_selects": 2,
+          "p50_ms": 385.961,
+          "p95_ms": 395.599,
+          "samples": 10,
+          "sqlite_statements": 3
+        },
+        "candidate_roots_0": {
+          "data_selects": 2,
+          "p50_ms": 50.604,
+          "p95_ms": 53.47,
+          "samples": 10,
+          "sqlite_statements": 3
+        },
+        "candidate_roots_1": {
+          "data_selects": 4,
+          "p50_ms": 109.3,
+          "p95_ms": 111.41,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "candidate_roots_10000": {
+          "data_selects": 4,
+          "p50_ms": 186.852,
+          "p95_ms": 188.91,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "candidate_roots_500": {
+          "data_selects": 4,
+          "p50_ms": 147.819,
+          "p95_ms": 149.339,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "consumptions_page": {
+          "data_selects": 3,
+          "p50_ms": 47.19,
+          "p95_ms": 51.353,
+          "samples": 10,
+          "sqlite_statements": 4
+        },
+        "journal_page_100": {
+          "data_selects": 4,
+          "p50_ms": 253.606,
+          "p95_ms": 263.396,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "journal_page_20": {
+          "data_selects": 4,
+          "p50_ms": 234.953,
+          "p95_ms": 242.002,
+          "samples": 10,
+          "sqlite_statements": 5
+        },
+        "positions": {
+          "data_selects": 2,
+          "p50_ms": 20.56,
+          "p95_ms": 22.973,
+          "samples": 10,
+          "sqlite_statements": 3
+        }
+      },
+      "roots": 100000,
+      "seed_write_ms": 110841.805
+    }
+  ],
+  "seed": 42,
+  "sqlalchemy": "2.0.52",
+  "sqlite": "3.40.1"
+}
