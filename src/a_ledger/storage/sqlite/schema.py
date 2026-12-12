@@ -8,14 +8,13 @@ from sqlalchemy.engine import Connection
 from ...errors import SchemaMismatch
 from ..transaction import operation
 from .base import Base, identity, now
-from .control_models import StoreStateRow
+from .control_models import ENGINE_VERSION, SCHEMA_VERSION, StoreStateRow, supports_versions
 from .core_models import AccountRow, PortfolioRow, PostingRow, TransactionRow
+from .history_validation import rebuild, validate_full
 from .projection_models import ConsumptionRow, LotBalanceRow
 from .triggers import TRIGGERS
 
 
-SCHEMA_VERSION = 2
-ENGINE_VERSION = "four-entity-replay-1"
 # Explicit imports register the complete inventory without dynamic module scans.
 CORE_MODELS = (PortfolioRow, AccountRow, TransactionRow, PostingRow)
 PROJECTION_MODELS = (LotBalanceRow, ConsumptionRow)
@@ -101,7 +100,7 @@ def inspect(connection: Connection) -> SchemaInspection:
             else:
                 state = states[0]
                 version, engine_version, epoch = state["schema_version"], state["engine_version"], state["store_epoch"]
-                if version != SCHEMA_VERSION or engine_version != ENGINE_VERSION or not epoch:
+                if not supports_versions(version, engine_version) or not epoch:
                     problems.append("unsupported store or engine contract")
     return SchemaInspection(names, version, engine_version, epoch, tuple(problems))
 
@@ -117,7 +116,6 @@ def validate(connection: Connection, *, depth: str = "STRUCTURAL") -> SchemaInsp
     if connection.exec_driver_sql("PRAGMA integrity_check").scalars().all() != ["ok"]:
         raise SchemaMismatch("database integrity check failed")
     if depth == "FULL":
-        from .history_validation import validate_full
         validate_full(connection)
     return result
 
@@ -158,7 +156,6 @@ def renew_store_epoch(connection: Connection) -> str:
 
 def rebuild_projection(connection: Connection, portfolio_ids) -> None:
     """Explicit maintenance on a caller-owned transaction, preserving all facts."""
-    from .history_validation import rebuild
     with operation(connection):
         validate(connection)
         rebuild(connection, portfolio_ids)

@@ -113,6 +113,14 @@ class ReceiptRow(Base):
     )
 
 
+SCHEMA_VERSION = 2
+ENGINE_VERSION = "four-entity-replay-1"
+
+
+def supports_versions(schema_version: int, engine_version: str) -> bool:
+    return schema_version == SCHEMA_VERSION and engine_version == ENGINE_VERSION
+
+
 class StoreStateRow(Base):
     __tablename__ = "ledger_store_state"
 

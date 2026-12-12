@@ -7,11 +7,9 @@ from ...journal.state import Snapshot
 from ...domain.journal import SourceIdentity
 from ...domain.records import TransactionRecord
 from .codec import read_posting
-from .control_models import StoreStateRow
+from .control_models import StoreStateRow, supports_versions
 from .core_models import AccountRow, PortfolioRow, PostingRow, TransactionRow
-from .schema import ENGINE_VERSION, SCHEMA_VERSION
 from .query_expressions import membership, scoped
-
 
 
 def read_transactions(connection, portfolio_id, transaction_ids=None) -> tuple[TransactionRecord, ...]:
@@ -53,7 +51,7 @@ def snapshot(connection, portfolio_id: str) -> Snapshot:
     if portfolio is None:
         raise NotFound("portfolio does not exist", portfolio_id=portfolio_id)
     state = connection.execute(select(StoreStateRow.__table__)).mappings().one_or_none()
-    if state is None or state["schema_version"] != SCHEMA_VERSION or state["engine_version"] != ENGINE_VERSION:
+    if state is None or not supports_versions(state["schema_version"], state["engine_version"]):
         raise SchemaMismatch("unsupported ledger storage or engine contract")
     return Snapshot(
         portfolio_id, portfolio["currency"], portfolio["status"], portfolio["state_token"], portfolio["journal_token"],

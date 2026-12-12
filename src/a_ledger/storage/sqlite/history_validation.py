@@ -13,6 +13,7 @@ from .core_models import PortfolioRow
 from .journal_read import snapshot
 from .projections import persist, read_projection
 from .reservation_read import active_reservations
+from .retained_validation import validate_retained_history
 
 
 def validate_facts(state):
@@ -53,7 +54,6 @@ def validate_facts(state):
 
 
 def validate_full(connection):
-    from .retained_validation import validate_retained_history
     validate_retained_history(connection)
     for portfolio_id in connection.scalars(select(PortfolioRow.portfolio_id)):
         state = snapshot(connection, portfolio_id)
@@ -71,7 +71,6 @@ def validate_full(connection):
 
 
 def rebuild(connection, portfolio_ids):
-    from .retained_validation import validate_retained_history
     validate_retained_history(connection)
     for portfolio_id in dict.fromkeys(portfolio_ids):
         state = snapshot(connection, portfolio_id)

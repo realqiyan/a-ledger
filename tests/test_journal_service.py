@@ -5,13 +5,26 @@ from dataclasses import replace
 import pytest
 from sqlalchemy import insert
 
-from a_ledger.errors import IdempotencyConflict, InvalidInput, PreviewStale, SourceConflict, TargetChanged
+from a_ledger.errors import IdempotencyConflict, InvalidInput, PreviewStale, SchemaMismatch, SourceConflict, TargetChanged
 from a_ledger.journal import CommandKey, JournalBatch, LotPolicy, Post, PostingInput, Replace, Reverse, SourceIdentity, TransactionInput
 from a_ledger.schema import install, renew_store_epoch
 from a_ledger.sqlite import create_sqlite_engine, write_transaction
 
 
 from journal_fixtures import batch, facts, post
+
+
+@pytest.mark.parametrize("damage", ["schema_version=999", "engine_version='unknown'"])
+def test_preview_and_new_commands_reject_unsupported_store_before_posting(book, damage):
+    journal, _, connection = book
+    command = batch("one", post())
+    connection.exec_driver_sql(f"UPDATE ledger_store_state SET {damage}")
+    before = tuple(connection.connection.driver_connection.iterdump())
+    with pytest.raises(SchemaMismatch):
+        journal.preview(command)
+    with pytest.raises(SchemaMismatch):
+        journal.execute(command)
+    assert tuple(connection.connection.driver_connection.iterdump()) == before
 
 
 def test_preview_does_not_write_and_committed_result_has_same_lot_identity(book):
