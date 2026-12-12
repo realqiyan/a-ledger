@@ -4,7 +4,7 @@ from dataclasses import asdict, replace
 
 from sqlalchemy import delete, func, insert, select
 
-from ...errors import NumericRangeError, ProjectionUnavailable
+from ...errors import CorruptHistory, ProjectionUnavailable
 from ...domain.projection import AccountingProjection, Consumption, ProjectionLot
 from ...validation import integer, occurrence_order
 from .core_models import PortfolioRow, PostingRow
@@ -51,6 +51,19 @@ def require_fresh(connection, portfolio_id: str) -> None:
         raise ProjectionUnavailable("lot projection is not current", portfolio_id=portfolio_id)
 
 
+def lot_value(row):
+    if not row["remaining_quantity"] and (row["remaining_amount_minor"] or row["remaining_fee_minor"]):
+        raise CorruptHistory("fully consumed lot has residual value", lot_id=row["lot_id"])
+    return ProjectionLot(
+        row["lot_id"], row["portfolio_id"], row["account_id"], row["instrument_code"], row["root_transaction_id"],
+        row["opening_transaction_id"], row["opening_posting_id"], row["posting_key"], row["business_date"],
+        row["occurred_at"], row["sequence"], row["ordering_key"], row["remaining_quantity"],
+        row["remaining_amount_minor"], row["remaining_fee_minor"], row["original_quantity"],
+        row["original_amount_minor"], row["original_fee_minor"], row["price_scaled"], row["price_scale"],
+        row["rounding"], row["fee_rounding"], row["fee_basis"], bool(row["cost_includes_fee"]),
+    )
+
+
 def read_projection(connection, snapshot) -> AccountingProjection:
     require_fresh(connection, snapshot.portfolio_id)
     facts = {item.transaction_id: item for item in snapshot.transactions}
@@ -66,19 +79,12 @@ def read_projection(connection, snapshot) -> AccountingProjection:
                               postings[row["opening_posting_id"]].ordinal))
     for row in rows:
         transaction = facts[row["opening_transaction_id"]]
-        lot = ProjectionLot(
-            row["lot_id"], row["portfolio_id"], row["account_id"], row["instrument_code"],
-            row["root_transaction_id"], row["opening_transaction_id"], row["opening_posting_id"],
-            postings[row["opening_posting_id"]].posting_key, row["business_date"], transaction.occurred_at,
-            row["sequence"], row["ordering_key"], row["original_quantity"], row["original_amount_minor"],
-            row["original_fee_minor"], row["original_quantity"], row["original_amount_minor"], row["original_fee_minor"],
-            row["price_scaled"], row["price_scale"], row["rounding"], row["fee_rounding"], row["fee_basis"],
-            bool(row["cost_includes_fee"]),
-        )
-        original.append(lot)
-        if row["remaining_quantity"]:
-            remaining.append(replace(lot, quantity=row["remaining_quantity"], amount_minor=row["remaining_amount_minor"],
-                                     fee_minor=row["remaining_fee_minor"]))
+        lot = lot_value(dict(row, occurred_at=transaction.occurred_at,
+                             posting_key=postings[row["opening_posting_id"]].posting_key))
+        original.append(replace(lot, quantity=lot.original_quantity, amount_minor=lot.original_amount_minor,
+                                fee_minor=lot.original_fee_minor))
+        if lot.quantity:
+            remaining.append(lot)
     rows = connection.execute(select(ConsumptionRow.__table__).where(
         ConsumptionRow.portfolio_id == snapshot.portfolio_id,
     )).mappings().all()

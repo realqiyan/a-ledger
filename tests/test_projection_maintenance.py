@@ -71,3 +71,20 @@ def test_fully_consumed_and_inactive_lot_identities_remain_resolvable(book):
     archived = queries.get_lots("p", (lot_id,)).items[lot_id]
     assert archived.status == "INACTIVE"
     assert archived.last_known_posting.transaction_id == buy
+
+
+@pytest.mark.parametrize("column", ["remaining_amount_minor=777", "remaining_fee_minor=9"])
+def test_fully_consumed_lot_cannot_retain_amount_or_fees(book, column):
+    journal, _, connection = book
+    journal.execute(batch("buy", post()))
+    journal.execute(batch("sell", post("sell", facts(-10, -1500, day="2026-08-02"))))
+    connection.exec_driver_sql(f"UPDATE ledger_lot_balances SET {column}")
+    ledger = Ledger(connection)
+    with pytest.raises(CorruptHistory):
+        ledger.queries.list_lots("p", include_closed=True)
+    with pytest.raises(CorruptHistory):
+        validate(connection, depth="FULL")
+    rebuild_projection(connection, ("p",))
+    validate(connection, depth="FULL")
+    lot = ledger.queries.list_lots("p", include_closed=True).items[0]
+    assert (lot.quantity, lot.amount_minor, lot.fee_minor) == (0, 0, 0)

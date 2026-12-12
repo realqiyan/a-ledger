@@ -3,13 +3,13 @@
 from sqlalchemy import func, select
 from sqlalchemy.exc import OperationalError
 
-from ...domain.projection import Consumption, ProjectionLot
+from ...domain.projection import Consumption
 from ...queries.results import ConsumptionTotals, Page
 from ...errors import NumericRangeError
 from ...validation import integer
 from .core_models import PostingRow, TransactionRow
 from .projection_models import ConsumptionRow, LotBalanceRow
-from .projections import require_fresh
+from .projections import lot_value, require_fresh
 from .query_expressions import membership, page_bounds
 
 
@@ -27,17 +27,6 @@ def lot_statement(portfolio_id, *, account_ids=None, instrument_codes=None, lot_
     if not include_closed:
         statement = statement.where(LotBalanceRow.remaining_quantity != 0)
     return statement
-
-
-def lot_value(row):
-    return ProjectionLot(
-        row["lot_id"], row["portfolio_id"], row["account_id"], row["instrument_code"], row["root_transaction_id"],
-        row["opening_transaction_id"], row["opening_posting_id"], row["posting_key"], row["business_date"],
-        row["occurred_at"], row["sequence"], row["ordering_key"], row["remaining_quantity"],
-        row["remaining_amount_minor"], row["remaining_fee_minor"], row["original_quantity"],
-        row["original_amount_minor"], row["original_fee_minor"], row["price_scaled"], row["price_scale"],
-        row["rounding"], row["fee_rounding"], row["fee_basis"], bool(row["cost_includes_fee"]),
-    )
 
 
 def ordered_lots(statement):
