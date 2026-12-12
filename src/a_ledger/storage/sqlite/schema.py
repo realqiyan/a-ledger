@@ -1,6 +1,7 @@
 """Fresh schema installation and read-only validation, never an implicit upgrade."""
 
 from dataclasses import dataclass
+from itertools import groupby
 import re
 
 from sqlalchemy import CheckConstraint, UniqueConstraint, inspect as sa_inspect, select
@@ -42,6 +43,25 @@ class SchemaInspection:
     problems: tuple[str, ...]
 
 
+def _foreign_keys(connection, table_name):
+    """Read effective SQLite actions, including MATCH and multiline declarations."""
+    rows = connection.exec_driver_sql(
+        'SELECT id, "table" AS parent, "from" AS child_column, '
+        '"to" AS parent_column, on_update, on_delete '
+        'FROM pragma_foreign_key_list(?) ORDER BY id, seq', (table_name,),
+    )
+    for _, group in groupby(rows, key=lambda row: row.id):
+        parts = tuple(group)
+        target = parts[0].parent
+        columns = tuple(part.parent_column for part in parts)
+        if columns[0] is None and target in OWNED_TABLES:
+            # REFERENCES parent without named columns uses its primary key.
+            columns = tuple(Base.metadata.tables[target].primary_key.columns.keys())
+        yield (tuple(part.child_column for part in parts),
+               tuple(f"{target}.{column}" for column in columns),
+               parts[0].on_update, parts[0].on_delete)
+
+
 def _table_problems(inspector, table, ddl):
     name = table.name
     columns = {item["name"]: item for item in inspector.get_columns(name)}
@@ -79,12 +99,7 @@ def _table_problems(inspector, table, ddl):
          constraint.onupdate or "NO ACTION", constraint.ondelete or "NO ACTION")
         for constraint in table.foreign_key_constraints
     }
-    actual_fks = {
-        (tuple(item["constrained_columns"]),
-         tuple(f'{item["referred_table"]}.{column}' for column in item["referred_columns"]),
-         item["options"].get("onupdate", "NO ACTION"), item["options"].get("ondelete", "NO ACTION"))
-        for item in inspector.get_foreign_keys(name)
-    }
+    actual_fks = set(_foreign_keys(inspector.bind, name))
     if expected_fks != actual_fks:
         yield f"{name}: foreign keys differ"
     expected_checks = {normalized(constraint.sqltext) for constraint in table.constraints
