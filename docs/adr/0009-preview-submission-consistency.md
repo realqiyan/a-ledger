@@ -29,3 +29,19 @@ inside that transaction. Do not reject the intermediate state by counting the
 unconsumed reservation twice. Historical corrections still validate outstanding
 reservations. This decision does not add an interactive preview requirement to
 ordinary automated fills.
+
+## Command identity
+
+One immutable command request binds the capability, portfolio and operation
+key to the exact UTF-8 text used for the digest. Preview, retry lookup and
+receipt insertion use that same encoding. Re-encoding the payload at each
+step would make agreement depend on independent code paths and on the input
+remaining unchanged. The v1 journal payload omits the capability field. The
+reservation payload includes it. Changing either format requires a separate
+compatibility decision.
+
+The encoding primitives are independent of persistence and journal services.
+The receipt adapter owns both v1 request formats and restores typed results.
+Audit writes hash the exact canonical text they store. Verification of archived
+evidence still parses and canonicalizes the original payload under its recorded
+format.

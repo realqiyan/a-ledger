@@ -5,7 +5,7 @@ from sqlalchemy.exc import OperationalError
 
 from ...accounts.types import Account, Portfolio
 from ...errors import NotFound, NumericRangeError
-from ...journal.normalization import json_text
+from ...serialization import json_text
 from ..transaction import require_transaction
 from .codec import read_posting
 from .core_models import AccountRow, PortfolioRow, PostingRow, TransactionRow

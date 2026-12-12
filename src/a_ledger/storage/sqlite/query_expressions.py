@@ -3,7 +3,7 @@
 from sqlalchemy import func, select
 
 from ...errors import InvalidInput
-from ...journal.normalization import json_text
+from ...serialization import json_text
 from ...validation import identifier, integer
 from .core_models import TransactionRow
 

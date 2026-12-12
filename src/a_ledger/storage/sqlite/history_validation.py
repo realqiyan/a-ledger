@@ -6,7 +6,7 @@ from sqlalchemy import select, update
 
 from ...errors import CorruptHistory
 from ...journal.calculation import replay
-from ...journal.normalization import digest
+from ...serialization import digest
 from ...reservations.rules import validate_coverage
 from .base import identity
 from .core_models import PortfolioRow

@@ -80,3 +80,25 @@ def test_every_python_source_and_test_stays_within_500_lines():
                  for root in roots for path in root.rglob('*.py')
                  if len(path.read_text().splitlines()) > 500]
     assert oversized == []
+
+
+def test_storage_and_pure_accounting_do_not_depend_on_service_assembly():
+    def layer(module):
+        if module in {"a_ledger", "a_ledger.facade", "a_ledger.schema", "a_ledger.sqlite"}:
+            return "entry"
+        if module.endswith(".service"):
+            return "service"
+        if module.startswith("a_ledger.storage"):
+            return "storage"
+        return "accounting"
+
+    graph = {}
+    for source, target in _dependencies():
+        if target.partition(".")[0] != "a_ledger":
+            continue
+        caller, dependency = layer(source), layer(target)
+        if caller != dependency:
+            graph.setdefault(caller, set()).add(dependency)
+            if caller == "accounting" or (caller == "storage" and dependency != "accounting"):
+                pytest.fail(f"Unexpected dependency {source} -> {target}")
+    TopologicalSorter(graph).prepare()

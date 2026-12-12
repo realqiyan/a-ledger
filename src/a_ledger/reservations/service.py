@@ -1,10 +1,9 @@
 """Admission and whole-reservation settlement on the caller's transaction."""
 
 from dataclasses import asdict, replace
-import json
 
-from ..errors import CorruptHistory, InvalidInput, NotFound, ReservationConflict, ScopeMismatch, SourceConflict
-from ..journal.normalization import digest
+from ..errors import InvalidInput, NotFound, ReservationConflict, ScopeMismatch, SourceConflict
+from ..serialization import digest
 from ..domain.projection import AccountingProjection
 from ..domain.journal import CommandKey, SourceIdentity
 from ..queries.interface import Queries
@@ -12,19 +11,11 @@ from ..storage.transaction import require_transaction
 from ..storage.sqlite.base import identity, now
 from ..storage.sqlite.reservation_repository import reservation_operation
 from ..storage.sqlite.lot_queries import all_lots
-from ..storage.sqlite.receipts import audit, find, save
+from ..storage.sqlite.receipts import CommandRequest, audit, read_reservation_result
 from ..storage.sqlite.reservation_read import active_reservations
 from ..validation import identifier, integer
 from .rules import validate_coverage
 from .types import ReservationRecord
-
-
-def result_from_receipt(row):
-    try:
-        data = json.loads(row["result_json"])
-        return ReservationRecord(**{**data, "source": SourceIdentity(**data["source"])})
-    except (ValueError, TypeError, KeyError) as exc:
-        raise CorruptHistory("invalid stored reservation receipt") from exc
 
 
 class Reservations:
@@ -38,12 +29,12 @@ class Reservations:
             raise NotFound("portfolio does not exist", portfolio_id=portfolio_id)
         return row
 
-    def _payload(self, operation_name, portfolio_id, command, **values):
+    @staticmethod
+    def _request(operation_name, portfolio_id, command, **values):
         identifier(portfolio_id, "portfolio identity")
         if not isinstance(command, CommandKey):
             raise InvalidInput("reservation operation requires a command identity")
-        return {"format": 1, "capability": "reservations", "operation": operation_name,
-                "portfolio_id": portfolio_id, "command": asdict(command), **values}
+        return CommandRequest.reservation(portfolio_id, command, operation_name, **values)
 
     def reserve_amount(self, *, portfolio_id, account_id, amount_minor, source, command,
                        supplemental_availability_minor=0):
@@ -70,11 +61,11 @@ class Reservations:
         inputs = dict(account_id=account_id, source=asdict(source), kind=kind, amount_minor=amount_minor,
                       supplemental_availability_minor=supplemental_availability_minor, quantity=quantity,
                       instrument_code=instrument_code, eligible_lot_ids=eligible_lot_ids)
-        payload = self._payload("RESERVE", portfolio_id, command, **inputs)
+        request = self._request("RESERVE", portfolio_id, command, **inputs)
         with reservation_operation(self._connection) as store:
-            receipt = find(self._connection, portfolio_id, command, request_digest=digest(payload), capability="reservations")
+            receipt = request.find(self._connection)
             if receipt is not None:
-                return result_from_receipt(receipt)
+                return read_reservation_result(receipt)
             portfolio = self._portfolio(store, portfolio_id)
             existing = store.find_source(portfolio_id, source)
             if existing is not None:
@@ -113,7 +104,7 @@ class Reservations:
                 store.add(result, digest(inputs))
                 audit(self._connection, portfolio_id, "RESERVATION_CREATED", "RESERVATION", result.reservation_id,
                       command, asdict(result))
-            save(self._connection, portfolio_id, command, "reservations", payload, asdict(result))
+            request.save(self._connection, result)
             return result
 
     def consume(self, *, portfolio_id, reservation_id, command, consumed_amount_minor=None, consumed_quantity=None):
@@ -129,12 +120,12 @@ class Reservations:
 
     def _settle(self, portfolio_id, reservation_id, command, status, amount, quantity, reason):
         identifier(reservation_id, "reservation identity")
-        payload = self._payload(status, portfolio_id, command, reservation_id=reservation_id,
+        request = self._request(status, portfolio_id, command, reservation_id=reservation_id,
                                 consumed_amount_minor=amount, consumed_quantity=quantity, reason=reason)
         with reservation_operation(self._connection) as store:
-            receipt = find(self._connection, portfolio_id, command, request_digest=digest(payload), capability="reservations")
+            receipt = request.find(self._connection)
             if receipt is not None:
-                return result_from_receipt(receipt)
+                return read_reservation_result(receipt)
             self._portfolio(store, portfolio_id)
             row = store.get(reservation_id)
             if row is None:
@@ -152,7 +143,7 @@ class Reservations:
             store.settle(result)
             audit(self._connection, portfolio_id, "RESERVATION_" + status, "RESERVATION", reservation_id,
                   command, asdict(result), reason)
-            save(self._connection, portfolio_id, command, "reservations", payload, asdict(result))
+            request.save(self._connection, result)
             return result
 
     def validate(self, portfolio_id):

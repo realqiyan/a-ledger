@@ -5,7 +5,7 @@ import json
 
 from ...errors import CorruptHistory
 
-from ...journal.normalization import json_text
+from ...serialization import json_text
 from ...queries.contracts import AuditEvent
 from ...queries.results import BatchLookup, Page
 from .control_models import AuditRow, ReservationRow

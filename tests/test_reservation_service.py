@@ -98,3 +98,36 @@ def test_cash_supplemental_coverage_uses_maximum_not_sum(book):
     command = batch("correct", Replace("replace", root, facts(amount=1050), "cost changed"))
     with pytest.raises(ReservationConflict):
         journal.preview(command)
+
+
+def test_v1_journal_and_reservation_receipts_replay_utf8_requests_after_release(book):
+    from hashlib import sha256
+
+    journal, _, connection = book
+    reservations = Ledger(connection).reservations
+    buy = batch("买入", post("成交"))
+    preview = journal.preview(buy)
+    journal.execute(buy, expected=preview.guard)
+    reservation = reserve_quantity(reservations, key="预留")
+    release = dict(portfolio_id="p", reservation_id=reservation.reservation_id,
+                   command=CommandKey("order", "释放"), reason="撤销")
+    released = reservations.release(**release)
+    before = tuple(connection.connection.driver_connection.iterdump())
+    assert journal.execute(buy, expected=preview.guard).replayed
+    assert reserve_quantity(reservations, key="预留") == reservation
+    assert reservations.release(**release) == released
+    assert tuple(connection.connection.driver_connection.iterdump()) == before
+
+    rows = connection.exec_driver_sql(
+        "SELECT command_key, request_json, request_digest FROM ledger_command_receipts"
+    ).all()
+    assert len(rows) == 3
+    digests = {}
+    for key, text, digest in rows:
+        assert key in text
+        assert sha256(text.encode("utf-8")).hexdigest() == digest
+        digests[key] = digest
+    # Observed with SDK 0.3.0. Release references a generated reservation ID.
+    assert digests["买入"] == preview.input_digest == (
+        "945a20bba23e4d38300182f161efd9e62a6b8e4619c5b31a3239ffbe8241d1e6"
+    )

@@ -5,7 +5,7 @@ import json
 
 from ...errors import CorruptHistory
 from ...domain.journal import LotPolicy, LotSelection, Price
-from ...journal.normalization import json_text
+from ...serialization import json_text
 from ...domain.records import PostingRecord
 
 

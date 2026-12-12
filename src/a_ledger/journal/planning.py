@@ -5,7 +5,7 @@ from uuid import NAMESPACE_URL, uuid5
 
 from ..errors import IdentityConflict, InvalidInput, NotFound, ScopeMismatch, SourceConflict, TargetChanged
 from ..domain.records import PostingRecord, TransactionRecord
-from .normalization import digest
+from ..serialization import digest
 from .state import to_replay
 from ..domain.projection import ReplayTransaction
 from .results import CreatedTransaction, ItemResult, PostingIdentity, PreviewEffect

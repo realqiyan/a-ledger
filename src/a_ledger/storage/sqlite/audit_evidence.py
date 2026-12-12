@@ -1,7 +1,7 @@
 """Verify immutable archived audit payloads used by history validation."""
 import json
 from ...errors import CorruptHistory
-from ...journal.normalization import digest
+from ...serialization import digest
 
 
 def verified_payload(row):

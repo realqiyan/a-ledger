@@ -1,6 +1,5 @@
 """One historical write path for posting, corrections and read-only previews."""
 
-from dataclasses import asdict
 from itertools import count
 
 from ..errors import InvalidInput, PreviewStale
@@ -10,10 +9,10 @@ from ..storage.sqlite.base import identity, now
 from ..storage.sqlite.journal_read import snapshot
 from ..storage.sqlite.journal_write import append
 from ..storage.sqlite.projections import read_projection
-from ..storage.sqlite.receipts import find, read_batch_result, save
+from ..storage.sqlite.receipts import CommandRequest, find, read_batch_result
 from ..storage.sqlite.reservation_read import active_reservations
 from .calculation import replay
-from .normalization import batch_payload, digest
+from ..serialization import digest
 from .planning import plan
 from .results import BatchResult, JournalPreview, PreviewGuard
 from ..domain.journal import JournalBatch, Post
@@ -32,7 +31,7 @@ class Journal:
         require_transaction(self._connection)
         if not isinstance(batch, JournalBatch):
             raise InvalidInput("preview requires a JournalBatch")
-        payload = batch_payload(batch)
+        request = CommandRequest.journal(batch)
         state = snapshot(self._connection, batch.portfolio_id)
         before = read_projection(self._connection, state)
         counter = count()
@@ -40,21 +39,19 @@ class Journal:
         after = replay(planned.effective) if planned.appended else before
         if any(not isinstance(item, Post) for item in batch.actions):
             validate_coverage(active_reservations(self._connection, batch.portfolio_id), after)
-        return JournalPreview(digest(payload), guard(state, digest(payload)), planned.effects, before, after)
+        return JournalPreview(request.digest, guard(state, request.digest), planned.effects, before, after)
 
     def execute(self, batch: JournalBatch, *, expected: PreviewGuard | None = None) -> BatchResult:
         if not isinstance(batch, JournalBatch):
             raise InvalidInput("execute requires a JournalBatch")
-        payload = batch_payload(batch)
-        input_digest = digest(payload)
+        request = CommandRequest.journal(batch)
         with operation(self._connection):
-            receipt = find(self._connection, batch.portfolio_id, batch.command,
-                           request_digest=input_digest, capability="journal")
+            receipt = request.find(self._connection)
             if receipt is not None:
                 return read_batch_result(receipt)
             state = snapshot(self._connection, batch.portfolio_id)
             correction = any(not isinstance(item, Post) for item in batch.actions)
-            if (correction or expected is not None) and expected != guard(state, input_digest):
+            if (correction or expected is not None) and expected != guard(state, request.digest):
                 raise PreviewStale("accounting state or submitted inputs changed; preview again")
             planned = plan(batch, state, identity, now())
             if planned.appended:
@@ -63,7 +60,7 @@ class Journal:
                     validate_coverage(active_reservations(self._connection, batch.portfolio_id), projection)
                 append(self._connection, batch, planned, projection)
             result = BatchResult(batch.portfolio_id, batch.command, planned.items)
-            save(self._connection, batch.portfolio_id, batch.command, "journal", payload, asdict(result))
+            request.save(self._connection, result)
             return result
 
     def get_command_result(self, portfolio_id, command) -> BatchResult | None:
