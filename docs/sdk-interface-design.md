@@ -11,7 +11,7 @@ Connection with foreign keys enabled. The facade exposes four capabilities:
 | queries | Batch identity lookups, journal/history paging, balances, activity, positions, lots, consumptions, reservations, availability, audit and reference validation |
 
 Typed command values live in `a_ledger.domain`; query contracts live in
-`a_ledger.queries.interface` and detached results in `a_ledger.queries.models`.
+`a_ledger.queries.interface` and detached results in `a_ledger.queries.results`.
 `a_ledger.schema` exposes install, inspect, validate, rebuild_projection and
 renew_store_epoch for explicit maintenance. `a_ledger.calculation` exposes pure
 historical calculation. Consumers never import private storage or ORM mappings.
@@ -39,7 +39,7 @@ receipts and SDK writes share that exact connection. Sessions stay inside storag
 ## Queries
 
 `list_journal` and `journal_summary` share portfolio, event, business-date,
-instrument, source and root filters. `get_transactions`, `get_postings`,
+instrument, account and transaction identity filters. `get_transactions`, `get_postings`,
 `get_current_transactions` and `validate_references` resolve explicit identities.
 `list_history` exposes immutable exact versions, correction links and history notes.
 
@@ -59,5 +59,8 @@ value modules, avoiding a second copy of executable contracts here.
 
 Install is explicit; startup validates the supported schema. Restore validates a
 separate copy, accounting invariants and application references, then renews the
-store epoch. It preserves immutable history, notes, receipts and original audit
-payloads. Digest-bound approvals apply only to their recorded exact identities.
+store epoch. Full validation verifies v1 audit digests and correlates completed
+receipts with their request keys, portfolio and ordered items or reservation
+inputs. Reading a single result performs the same identity checks. Legacy-only
+command keys stay reserved and have no replayable result. A fully consumed lot
+must retain neither an unallocated amount nor a fee. Digest-bound approvals apply only to their recorded exact identities.

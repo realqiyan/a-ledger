@@ -16,12 +16,14 @@ def read_payload(row):
         payload = json.loads(row["payload_json"])
         if not isinstance(payload, dict):
             raise ValueError("audit details must be an object")
-        if row["action"] == "SDK_MIGRATED":
-            # V1 migration evidence hashes canonical JSON, independent of archive formatting.
-            if (type(payload.get("format")) is not int or payload["format"] != 1
-                    or digest(payload) != row["payload_digest"]
-                    or not isinstance(payload.get("manifest"), dict)):
-                raise ValueError("archive payload digest or format differs")
+        # V1 hashes canonical JSON, independent of archive formatting.
+        if digest(payload) != row["payload_digest"]:
+            raise ValueError("audit payload digest differs")
+        if row["action"] == "SDK_MIGRATED" and (
+            type(payload.get("format")) is not int or payload["format"] != 1
+            or not isinstance(payload.get("manifest"), dict)
+        ):
+            raise ValueError("archive payload format differs")
         return payload
     except (ValueError, TypeError) as exc:
         raise CorruptHistory("invalid stored audit payload") from exc
@@ -29,9 +31,12 @@ def read_payload(row):
 
 def _retention_approvals(connection):
     approvals = {}
-    statement = select(AuditRow.__table__).where(AuditRow.action == "SDK_MIGRATED")
+    statement = select(AuditRow.action, AuditRow.payload_version, AuditRow.payload_json, AuditRow.payload_digest)
     for row in connection.execute(statement).mappings():
-        entries = read_payload(row)["manifest"].get("retained_history_gaps", [])
+        payload = read_payload(row)
+        if row["action"] != "SDK_MIGRATED":
+            continue
+        entries = payload["manifest"].get("retained_history_gaps", [])
         if not isinstance(entries, list):
             raise CorruptHistory("invalid historical retention list")
         for entry in entries:

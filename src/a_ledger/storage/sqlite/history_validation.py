@@ -13,6 +13,7 @@ from .base import identity
 from .core_models import PortfolioRow
 from .journal_read import snapshot
 from .projections import persist, read_projection
+from .receipts import validate_receipts
 from .reservation_read import active_reservations
 
 
@@ -61,6 +62,7 @@ def _validated_replay(connection, portfolio_id):
 
 def validate_full(connection):
     validate_retained_history(connection)
+    validate_receipts(connection)
     for portfolio_id in connection.scalars(select(PortfolioRow.portfolio_id)):
         state, expected = _validated_replay(connection, portfolio_id)
         validate_coverage(active_reservations(connection, portfolio_id), expected)
@@ -76,6 +78,7 @@ def validate_full(connection):
 
 def rebuild(connection, portfolio_ids):
     validate_retained_history(connection)
+    validate_receipts(connection)
     for portfolio_id in dict.fromkeys(portfolio_ids):
         state, projection = _validated_replay(connection, portfolio_id)
         persist(connection, portfolio_id, projection)

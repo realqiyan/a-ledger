@@ -67,14 +67,39 @@ def find(connection, portfolio_id, command, *, capability, request_digest=None):
     if ((request_digest is not None and row["request_digest"] != request_digest)
             or row["capability"] != capability):
         raise IdempotencyConflict("command key was already used for different inputs", command=command)
-    if row["result_version"] != 1:
-        raise CorruptHistory("unsupported stored command result format")
     return row
+
+
+def _read_request(row):
+    request = json.loads(row["request_json"])
+    if (row["digest_version"] != 1 or row["result_version"] != 1
+            or type(request["format"]) is not int or request["format"] != 1
+            or digest_text(row["request_json"]) != row["request_digest"]
+            or request["portfolio_id"] != row["portfolio_id"]
+            or request["command"] != {"namespace": row["command_namespace"], "key": row["command_key"]}):
+        raise ValueError("receipt does not match its request")
+    return request
+
+
+def validate_receipts(connection):
+    # Archived operation keys have no replayable result. Keep them reserved.
+    rows = select(ReceiptRow.__table__).where(ReceiptRow.status == "COMPLETED")
+    for row in connection.execute(rows).mappings():
+        if row["capability"] == "journal":
+            read_batch_result(row)
+        elif row["capability"] == "reservations":
+            read_reservation_result(row)
+        else:
+            raise CorruptHistory("unsupported receipt capability")
 
 
 def read_batch_result(row) -> BatchResult:
     try:
+        request = _read_request(row)
         data = json.loads(row["result_json"])
+        if (data["portfolio_id"] != request["portfolio_id"] or data["command"] != request["command"]
+                or [item["item_key"] for item in data["items"]] != [item["item_key"] for item in request["actions"]]):
+            raise ValueError("journal result belongs to another command")
         items = []
         for item in data["items"]:
             transactions = tuple(CreatedTransaction(
@@ -89,7 +114,19 @@ def read_batch_result(row) -> BatchResult:
 
 def read_reservation_result(row) -> ReservationRecord:
     try:
+        request = _read_request(row)
         data = json.loads(row["result_json"])
+        if request["capability"] != "reservations" or data["portfolio_id"] != request["portfolio_id"]:
+            raise ValueError("reservation scope differs")
+        if request["operation"] == "RESERVE":
+            fields = ("source", "kind", "account_id", "quantity", "instrument_code",
+                      "amount_minor", "supplemental_availability_minor")
+        elif request["operation"] in ("CONSUMED", "RELEASED") and data["status"] == request["operation"]:
+            fields = ("reservation_id", "consumed_quantity", "consumed_amount_minor")
+        else:
+            raise ValueError("invalid reservation operation or result status")
+        if any(request[field] != data[field] for field in fields):
+            raise ValueError("reservation result belongs to another command")
         return ReservationRecord(**{**data, "source": SourceIdentity(**data["source"])})
     except (ValueError, TypeError, KeyError) as exc:
         raise CorruptHistory("invalid stored reservation receipt") from exc
