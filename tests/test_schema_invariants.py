@@ -1,10 +1,15 @@
 """Direct persistence misuse must fail even when a service validation is bypassed."""
 
+import json
+
 import pytest
 from sqlalchemy import insert, update
 from sqlalchemy.exc import IntegrityError
 
-from a_ledger.schema import install
+from a_ledger.errors import CorruptHistory
+from a_ledger.facade import Ledger
+from a_ledger.schema import install, rebuild_projection, validate
+from a_ledger.serialization import digest
 from a_ledger.sqlite import create_sqlite_engine, write_transaction
 from a_ledger.storage.sqlite.core_models import AccountRow, PortfolioRow, PostingRow, TransactionRow
 from a_ledger.storage.sqlite.control_models import AuditRow, ReceiptRow, ReservationRow
@@ -167,3 +172,85 @@ def test_legacy_receipt_reserves_key_and_requires_imported_audit(connection):
     with pytest.raises(IntegrityError, match="immutable"):
         with connection.begin_nested():
             connection.execute(update(ReceiptRow).values(request_digest="replace-old-command"))
+
+
+def _import_reversed_pair(connection, reason):
+    missing = dict(occurred_at=None, occurred_order=None, sequence=None, history_note=reason, input_digest=None)
+    connection.execute(insert(TransactionRow), transaction(
+        **missing, legacy_source_namespace="archive", legacy_source_key="original",
+    ))
+    connection.execute(insert(TransactionRow), transaction("t2", order=2, reverses="t1", **missing))
+    for index, (name, amount) in enumerate((("cash", 100), ("stock", -100))):
+        values = dict(account_id="p:" + name, posting_key=name, ordinal=index)
+        connection.execute(insert(PostingRow), posting(name, amount_minor=amount, **values))
+        connection.execute(insert(PostingRow), posting(
+            "reverse:" + name, transaction_id="t2", reverses_posting_id=name, amount_minor=-amount, **values,
+        ))
+
+
+def _migration_evidence(connection, manifest, *, valid_digest=True):
+    payload = {"format": 1, "manifest": manifest}
+    connection.execute(insert(AuditRow), dict(
+        audit_id="migration", portfolio_id="p", action="SDK_MIGRATED", entity_kind="STORE",
+        entity_id="source", reason="archived", recorded_at="2026-01-01", payload_version=1,
+        payload_json=json.dumps(payload, indent=2), payload_digest=digest(payload) if valid_digest else "changed",
+    ))
+
+
+def test_exact_retention_survives_audit_reads_and_rebuild(connection):
+    reason = "缺少原始时间"
+    _import_reversed_pair(connection, reason)
+    _migration_evidence(connection, {"retained_history_gaps": [{"transaction_id": "t1", "reason": reason}]})
+    validate(connection, depth="FULL")
+    queries = Ledger(connection).queries
+    audit = queries.list_audit("p").items[0]
+    assert audit.details["manifest"]["retained_history_gaps"][0]["reason"] == reason
+    assert {row.history_note for row in queries.list_history("p", "t1").items} == {reason}
+    rebuild_projection(connection, ("p",))
+    validate(connection, depth="FULL")
+    assert queries.list_audit("p").items == (audit,)
+
+
+@pytest.mark.parametrize("manifest", [
+    {"retained_history_gaps": [{"transaction_id": "gone", "reason": "missing"}]},
+    {"retained_history_gaps": [{"transaction_id": "gone"}]},
+    {"retained_history_gaps": None},
+    {"retained_history_gaps": "wrong shape"},
+    [],
+])
+def test_retention_approvals_cannot_outlive_all_annotated_records(connection, manifest):
+    _migration_evidence(connection, manifest)
+    before = tuple(connection.connection.driver_connection.iterdump())
+    with pytest.raises(CorruptHistory):
+        validate(connection, depth="FULL")
+    with pytest.raises(CorruptHistory):
+        rebuild_projection(connection, ("p",))
+    assert tuple(connection.connection.driver_connection.iterdump()) == before
+
+
+@pytest.mark.parametrize("entries", [
+    [],
+    [{"transaction_id": "t2", "reason": "approved"}],
+    [{"transaction_id": "t1", "reason": "different"}],
+    [{"transaction_id": "t1", "reason": "approved"}] * 2,
+    [{"transaction_id": "t1"}],
+    [{"transaction_id": [], "reason": "approved"}],
+])
+def test_retention_cannot_expand_or_change_an_approval(connection, entries):
+    _import_reversed_pair(connection, "approved")
+    _migration_evidence(connection, {"retained_history_gaps": entries})
+    with pytest.raises(CorruptHistory):
+        validate(connection, depth="FULL")
+
+
+def test_invalid_migration_digest_is_rejected_even_with_no_retained_gaps(connection):
+    _migration_evidence(connection, {}, valid_digest=False)
+    with pytest.raises(CorruptHistory):
+        validate(connection, depth="FULL")
+    with pytest.raises(CorruptHistory):
+        Ledger(connection).queries.list_audit("p")
+
+
+def test_migration_without_retained_gaps_needs_no_history_notes(connection):
+    _migration_evidence(connection, {})
+    validate(connection, depth="FULL")

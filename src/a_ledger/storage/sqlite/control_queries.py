@@ -1,13 +1,12 @@
 """Batch reservation/audit filters without coupling to business tables."""
 
 from sqlalchemy import func, select, tuple_
-import json
 
 from ...errors import CorruptHistory
-
-from ...serialization import json_text
 from ...queries.contracts import AuditEvent
 from ...queries.results import BatchLookup, Page
+from ...serialization import json_text
+from .audit_evidence import read_payload
 from .control_models import AuditRow, ReservationRow
 from .query_expressions import membership, page_bounds
 from .reservation_read import read_reservation
@@ -55,12 +54,8 @@ def list_audit(connection, portfolio_id, *, entity_kind=None, entity_ids=None, c
     rows = connection.execute(statement.order_by(AuditRow.recorded_at.desc(), AuditRow.audit_id.desc()).limit(limit).offset(offset)).mappings()
     result = []
     for row in rows:
-        if row["payload_version"] != 1:
-            raise CorruptHistory("unsupported audit payload format")
+        details = read_payload(row)
         try:
-            details = json.loads(row["payload_json"])
-            if not isinstance(details, dict):
-                raise ValueError("audit details must be an object")
             fields = {name: row[name] for name in AuditEvent.__dataclass_fields__ if name != "details"}
             result.append(AuditEvent(**fields, details=details))
         except (ValueError, TypeError) as exc:
