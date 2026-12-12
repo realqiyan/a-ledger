@@ -25,5 +25,9 @@ sufficient. Use explicit BEGIN with driver transaction control disabled; consume
 serialize writes with BEGIN IMMEDIATE. Reject SDK writes outside a real caller
 transaction. Never conceal an existing sqlite3 connection inside a second pool.
 
-Keep append-only constraints in the database. Use explicit eager batch reads;
+Keep append-only constraints in the database. The SDK engine enables
+`recursive_triggers` on every connection so SQLite's implicit deletion during
+`INSERT OR REPLACE` also invokes the immutable-row guards. Applications that
+supply another engine must enable this setting together with foreign keys.
+Use explicit eager batch reads;
 returning an SDK DTO cannot trigger lazy database access.

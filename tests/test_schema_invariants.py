@@ -254,3 +254,12 @@ def test_invalid_migration_digest_is_rejected_even_with_no_retained_gaps(connect
 def test_migration_without_retained_gaps_needs_no_history_notes(connection):
     _migration_evidence(connection, {})
     validate(connection, depth="FULL")
+
+
+def test_sqlite_replace_cannot_overwrite_an_immutable_transaction(connection):
+    connection.execute(insert(TransactionRow), transaction())
+    with pytest.raises(IntegrityError, match="immutable"):
+        with connection.begin_nested():
+            connection.execute(insert(TransactionRow).prefix_with("OR REPLACE"),
+                               transaction(source_key="another-source"))
+    assert connection.exec_driver_sql("SELECT source_key FROM ledger_journal_transactions").scalar_one() == "one"

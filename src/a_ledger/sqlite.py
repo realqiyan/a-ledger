@@ -43,6 +43,8 @@ def create_sqlite_engine(
         cursor = dbapi_connection.cursor()
         try:
             cursor.execute("PRAGMA foreign_keys=ON")
+            # SQLite REPLACE must run the immutable rows' DELETE guards too.
+            cursor.execute("PRAGMA recursive_triggers=ON")
         finally:
             cursor.close()
 
