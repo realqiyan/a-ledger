@@ -10,6 +10,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["SQLAlchemy>=2.0,<2.1"]
 license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "realqiyan" }]
 keywords = ["ledger", "accounting", "double-entry", "sqlite", "bookkeeping"]
 classifiers = [
@@ -30,9 +31,6 @@ Issues = "https://github.com/realqiyan/a-ledger/issues"
 
 [project.optional-dependencies]
 dev = ["build>=1", "pytest>=8", "twine>=5"]
-
-[tool.setuptools]
-license-files = ["LICENSE"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
