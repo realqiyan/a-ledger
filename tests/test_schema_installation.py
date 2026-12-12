@@ -1,8 +1,5 @@
 """Storage lifecycle and preservation tests using synthetic database images."""
 
-from pathlib import Path
-import hashlib
-import json
 import sqlite3
 
 import pytest
@@ -101,3 +98,45 @@ def test_epoch_renewal_is_transactional_and_reads_restored_image(connection):
     with connection.begin():
         assert inspect(connection).store_epoch == renewed
         assert renewed not in {original, "restored-image"}
+
+
+@pytest.mark.parametrize(("name", "old", "new", "problem"), [
+    ("ledger_accounts", "REFERENCES ledger_portfolios (portfolio_id)",
+     "REFERENCES ledger_portfolios (portfolio_id) ON DELETE CASCADE", "foreign keys"),
+    ("ledger_accounts", "REFERENCES ledger_portfolios (portfolio_id)",
+     "REFERENCES ledger_portfolios (portfolio_id) ON UPDATE SET NULL", "foreign keys"),
+    ("ledger_journal_transactions", "history_note VARCHAR DEFAULT ''", "history_note VARCHAR DEFAULT 'missing'",
+     "history_note"),
+    ("ledger_postings", """DEFAULT '{"format":1,"items":[]}'""", """DEFAULT '{"format":2,"items":[]}'""",
+     "lot_selections_json"),
+])
+def test_inspection_rejects_write_semantic_changes_with_unchanged_columns(connection, name, old, new, problem):
+    with write_transaction(connection):
+        install(connection)
+        table, *dependent = connection.exec_driver_sql(
+            "SELECT sql FROM sqlite_master WHERE tbl_name=? AND sql IS NOT NULL ORDER BY type!='table'", (name,)
+        ).scalars()
+        assert table.count(old) == 1
+        connection.exec_driver_sql(f"DROP TABLE {name}")
+        connection.exec_driver_sql(table.replace(old, new))
+        for statement in dependent:
+            connection.exec_driver_sql(statement)
+        before = tuple(connection.connection.driver_connection.iterdump())
+        assert any(problem in detail for detail in inspect(connection).problems)
+        with pytest.raises(SchemaMismatch):
+            validate(connection, depth="FULL")
+        assert tuple(connection.connection.driver_connection.iterdump()) == before
+
+
+def test_trigger_normalization_keeps_spaces_inside_literal_values(connection):
+    with write_transaction(connection):
+        install(connection)
+        name = "ledger_postings_update_immutable"
+        definition = connection.exec_driver_sql("SELECT sql FROM sqlite_master WHERE name=?", (name,)).scalar_one()
+        connection.exec_driver_sql(f"DROP TRIGGER {name}")
+        connection.exec_driver_sql(definition.replace(" BEFORE UPDATE", "\n    BEFORE   UPDATE"))
+        validate(connection)
+        connection.exec_driver_sql(f"DROP TRIGGER {name}")
+        connection.exec_driver_sql(definition.replace("is immutable", "is  immutable"))
+        with pytest.raises(SchemaMismatch):
+            validate(connection)

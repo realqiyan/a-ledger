@@ -20,3 +20,11 @@ The dependency direction is schema maintenance → history validation → journa
 reads → storage models. The capability boundary tests resolve explicit imports
 including relative, nested and type-only imports. Shared value definitions and
 pure replay rules can be used by persistence without depending on services.
+
+Inspection compares SQLite's reflected defaults and foreign key actions with
+the declarations that create the tables. An identical set of columns and
+relationships can still change future writes if an input acquires a new
+default or deletion begins to cascade. Quoted SQL values keep their internal
+whitespace. The SDK returns its inspected table inventory on successful
+validation so a consumer can identify its own tables without inspecting the
+same connection a second time.
